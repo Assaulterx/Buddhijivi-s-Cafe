@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buddihijivi's Cafe | Premium Coffee Experience</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts: Playfair Display for Serif Headings, Montserrat for Sans-Serif Body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header class="site-header">
+        <nav class="container nav-wrapper">
+            <div class="logo">BUDDHIJIVI'S</div>
+
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="product-search" placeholder="Search coffee, pastries..." autocomplete="off">
+                    <button id="search-btn" class="search-btn">🔍</button>
+                </div>
+                <ul id="search-dropdown" class="search-dropdown hidden">
+                    <!-- Recommendations will appear here -->
+                </ul>
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="#menu">Menu</a></li>
+                <li><a href="#stores">Stores</a></li>
+                <li><a href="#orders">My Orders</a></li>
+                <li><a href="#about">Our Story</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+
+            <div class="header-actions">
+                <button id="cart-toggle" class="cart-toggle-btn">
+                    🛒 <span id="cart-count">0</span>
+                </button>
+                <button id="theme-toggle" class="theme-btn" aria-label="Toggle Theme">
+                    <span class="icon">🌙</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero container">
+            <h1 class="reveal">Crafted with Passion, <br><em>Served with Love.</em></h1>
+            <p class="reveal">Welcome to Buddihijivi's Cafe. Your daily ritual, elevated.</p>
+            <div class="reveal hero-cta">
+                <a href="#menu" class="btn btn-primary">Explore Menu</a>
+            </div>
+        </section>
+
+        <!-- Menu Section -->
+        <section id="menu" class="menu container">
+            <div class="section-header reveal">
+                <h2>The Collection</h2>
+                <p>Curated selections for the discerning palate.</p>
+            </div>
+
+            <div class="menu-grid" id="menu-container">
+                <!-- Products will be dynamically rendered via JS for now -->
+            </div>
+        </section>
+
+        <!-- Stores Section -->
+        <section id="stores" class="stores container">
+            <div class="section-header reveal">
+                <h2>Our Locations</h2>
+                <p>Find your nearest sanctuary.</p>
+            </div>
+            <div class="stores-grid">
+                <div class="store-card reveal">
+                    <div class="store-badge">Main Store</div>
+                    <h3>Indapur Central</h3>
+                    <p>FC Square, S. B. College Of Engineering Campus, Indapur</p>
+                    <span class="status-tag">Open Now</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Orders Section -->
+        <section id="orders" class="orders container">
+            <div class="section-header reveal">
+                <h2>Your Orders</h2>
+                <p>Track your recent brews.</p>
+            </div>
+            <div class="order-list-wrapper reveal">
+                <div class="empty-state">
+                    <p>No recent orders found. Start browsing the menu!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="about container">
+            <div class="about-wrapper">
+                <div class="about-text reveal">
+                    <h2>Our Story</h2>
+                    <p>Buddihijivi's Cafe was born from a simple belief: coffee is more than caffeine; it's a moment of pause in a chaotic world. We source our beans ethically from small-batch farmers, ensuring every cup tells a story of quality and respect for the craft.</p>
+                </div>
+                <div class="about-image reveal">
+                    <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=800&auto=format&fit=crop" alt="Cafe atmosphere">
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="contact container">
+            <div class="section-header reveal">
+                <h2>Visit Us</h2>
+                <p>Come find your sanctuary.</p>
+            </div>
+            <div class="contact-grid">
+                <div class="contact-info reveal">
+                    <h3>Location</h3>
+                    <p>Buddihijivi's Cafe<br>FC Square, S. B. College Of Engineering Campus, Indapur</p>
+
+                    <h3 style="margin-top: 2rem;">Hours</h3>
+                    <p>Mon - Fri: 7am - 6pm<br>Sat - Sun: 8am - 7pm</p>
+                </div>
+                <div class="contact-form-wrapper reveal">
+                    <form class="contact-form">
+                        <input type="text" placeholder="Name" required>
+                        <input type="email" placeholder="Email" required>
+                        <textarea placeholder="Message" rows="5" required></textarea>
+                        <button type="submit" class="btn btn-primary">Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CART DRAWER -->
+    <div id="cart-drawer" class="cart-drawer">
+        <div class="cart-header">
+            <h3>Your Order</h3>
+            <button id="close-cart" class="close-btn">&times;</button>
+        </div>
+        <div id="cart-items" class="cart-items">
+            <!-- Items will be dynamically injected here -->
+            <p class="empty-cart-msg">Your cart is empty.</p>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Total</span>
+                <span id="cart-total-amount">$0.00</span>
+            </div>
+            <button id="checkout-btn" class="btn btn-primary w-100">Proceed to Checkout</button>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">BUDDHIJIVI'S</div>
+                <div class="footer-links">
+                    <a href="#menu">Menu</a>
+                    <a href="#stores">Stores</a>
+                    <a href="#about">About</a>
+                    <a href="#contact">Contact</a>
+                </div>
+            </div>
+            <p class="copyright">&copy; 2026 Piyush P Jamdhade. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Razorpay SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Main Logic -->
+    <script src="script.js"></script>
+</body>
+</html>

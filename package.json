@@ -1,0 +1,10 @@
+{
+  "name": "buddihijivis-cafe",
+  "version": "1.0.0",
+  "description": "Professional Coffee Shop with Razorpay and Supabase",
+  "main": "script.js",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "razorpay": "^2.9.2"
+  }
+}
