@@ -1,47 +1,103 @@
 /**
- * BUDDIHIJIVI'S CAFE - PRODUCTION LOGIC
- * Full Integration: Supabase + Razorpay + Vercel
+ * BUDDIHIJIVI'S CAFE - FRONTEND LOGIC
+ * Static menu and cart behavior. PHP backend can be added separately.
  */
 
-// 1. SUPABASE CONFIGURATION
-const SUPABASE_URL = 'https://ifkxkkltuxennwrcuucb.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlma3hra2x0dXhlbm53cmN1cbIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5Mjc1NDEsImV4cCI6MjA5MjUwMzU0MX0.PYFoSgSkblX5k8WIWMzHoP0BzSor14wVnpSPlrW3qoU';
-
-let supabaseClient = null;
 let cart = [];
 let allProducts = [];
+let activeFilter = 'all';
+
+const menuProducts = [
+    {
+        id: 101,
+        name: 'Velvet Latte',
+        description: 'Double espresso folded into silky steamed milk with a cocoa finish.',
+        price: 149,
+        category: 'coffee',
+        image_url: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=700&auto=format&fit=crop'
+    },
+    {
+        id: 102,
+        name: 'Monsoon Cold Brew',
+        description: 'Slow-steeped coffee served over ice with orange peel and jaggery notes.',
+        price: 179,
+        category: 'cold',
+        image_url: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?q=80&w=700&auto=format&fit=crop'
+    },
+    {
+        id: 103,
+        name: 'Classic Cappuccino',
+        description: 'A balanced cup with bold espresso, tight foam, and toasted aromatics.',
+        price: 139,
+        category: 'coffee',
+        image_url: 'https://images.unsplash.com/photo-1534778101976-62847782c213?q=80&w=700&auto=format&fit=crop'
+    },
+    {
+        id: 104,
+        name: 'Butter Croissant',
+        description: 'Flaky, golden layers baked fresh for a soft morning bite.',
+        price: 119,
+        category: 'bakery',
+        image_url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=700&auto=format&fit=crop'
+    },
+    {
+        id: 105,
+        name: 'Mocha Frappe',
+        description: 'Cold espresso, dark chocolate, and milk blended into a creamy finish.',
+        price: 189,
+        category: 'cold',
+        image_url: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?q=80&w=700&auto=format&fit=crop'
+    },
+    {
+        id: 106,
+        name: 'Cinnamon Roll',
+        description: 'Warm spiral pastry with cinnamon sugar and a light vanilla glaze.',
+        price: 129,
+        category: 'bakery',
+        image_url: 'https://images.unsplash.com/photo-1509365465985-25d11c17e812?q=80&w=700&auto=format&fit=crop'
+    }
+];
+
+const moodSuggestions = {
+    focus: 'For deep work, try the Classic Cappuccino: bold espresso, clean foam, and no distractions.',
+    chill: 'For a slow break, pick the Monsoon Cold Brew: cool, citrusy, and easy to sip.',
+    sweet: 'For a treat, pair the Mocha Frappe with a Cinnamon Roll.'
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     initScrollAnimations();
     initSearch();
     initCart();
-    await initSupabase();
+    initMenuFilters();
+    initBrewMood();
+    initContactForm();
+    await loadProducts();
 });
 
 /**
- * 2. SUPABASE & DATA FETCHING
+ * 1. PRODUCT DATA
  */
-async function initSupabase() {
+async function loadProducts() {
     try {
-        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        console.log("Connected to Supabase.");
+        const response = await fetch('php/get-products.php');
+        const result = await response.json();
 
-        const { data: products, error } = await supabaseClient
-            .from('products')
-            .select('*')
-            .eq('is_available', true);
+        if (!response.ok || !result.success || !Array.isArray(result.products)) {
+            throw new Error(result.message || 'Unable to load products');
+        }
 
-        if (error) throw error;
-        allProducts = products;
-        renderMenu(allProducts);
-    } catch (err) {
-        console.error("Supabase failed:", err.message);
+        allProducts = result.products;
+    } catch (error) {
+        console.warn('Using local menu data:', error.message);
+        allProducts = menuProducts;
     }
+
+    renderMenu(allProducts);
 }
 
 /**
- * 3. THEME MANAGEMENT
+ * 2. THEME MANAGEMENT
  */
 function initTheme() {
     const themeToggle = document.getElementById('theme-toggle');
@@ -67,21 +123,31 @@ function initTheme() {
 }
 
 /**
- * 4. MENU RENDERING
+ * 3. MENU RENDERING
  */
 function renderMenu(items) {
     const container = document.getElementById('menu-container');
     if (!container) return;
 
-    container.innerHTML = items.map(item => `
+    const visibleItems = activeFilter === 'all'
+        ? items
+        : items.filter(item => (item.category || '').toLowerCase() === activeFilter);
+
+    if (visibleItems.length === 0) {
+        container.innerHTML = '<div class="empty-state menu-empty">No items found in this category yet.</div>';
+        return;
+    }
+
+    container.innerHTML = visibleItems.map(item => `
         <div class="menu-card reveal">
             <div class="menu-img">
-                <img src="${item.image_url || item.image}" alt="${item.name}">
+                <img src="${item.image_url}" alt="${item.name}">
             </div>
             <div class="menu-info">
+                <span class="menu-category">${item.category || 'special'}</span>
                 <h3>${item.name}</h3>
                 <p>${item.description}</p>
-                <span class="price">$${parseFloat(item.price).toFixed(2)}</span>
+                <span class="price">₹${parseFloat(item.price).toFixed(0)}</span>
                 <button class="btn-add" onclick="addToCart(${item.id})">Add to Order</button>
             </div>
         </div>
@@ -90,8 +156,34 @@ function renderMenu(items) {
     initScrollAnimations();
 }
 
+function initMenuFilters() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            activeFilter = button.dataset.filter;
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            renderMenu(allProducts);
+        });
+    });
+}
+
+function initBrewMood() {
+    const moodButtons = document.querySelectorAll('.mood-btn');
+    const moodCopy = document.getElementById('mood-copy');
+
+    moodButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            moodButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            moodCopy.textContent = moodSuggestions[button.dataset.mood];
+        });
+    });
+}
+
 /**
- * 5. SEARCH ENGINE
+ * 4. SEARCH ENGINE
  */
 function initSearch() {
     const searchInput = document.getElementById('product-search');
@@ -145,7 +237,7 @@ function initSearch() {
 }
 
 /**
- * 6. CART & CHECKOUT LOGIC
+ * 5. CART & CHECKOUT LOGIC
  */
 function initCart() {
     const cartToggle = document.getElementById('cart-toggle');
@@ -183,23 +275,23 @@ function updateCartUI() {
 
     if (cart.length === 0) {
         cartItemsContainer.innerHTML = '<p class="empty-cart-msg">Your cart is empty.</p>';
-        cartTotalAmount.textContent = '$0.00';
+        cartTotalAmount.textContent = '₹0';
         return;
     }
 
     cartItemsContainer.innerHTML = cart.map(item => `
         <div class="cart-item">
-            <img src="${item.image_url || item.image}" class="cart-item-img" alt="${item.name}">
+            <img src="${item.image_url}" class="cart-item-img" alt="${item.name}">
             <div class="cart-item-info">
                 <h4>${item.name}</h4>
-                <p>${item.quantity} x $${parseFloat(item.price).toFixed(2)}</p>
+                <p>${item.quantity} x ₹${parseFloat(item.price).toFixed(0)}</p>
             </div>
             <button class="remove-item-btn" onclick="removeFromCart(${item.id})">&times;</button>
         </div>
     `).join('');
 
     const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    cartTotalAmount.textContent = `$${total.toFixed(2)}`;
+    cartTotalAmount.textContent = `₹${total.toFixed(0)}`;
 }
 
 window.removeFromCart = (productId) => {
@@ -210,66 +302,86 @@ window.removeFromCart = (productId) => {
 async function handleCheckout() {
     if (cart.length === 0) return alert("Cart is empty!");
 
-    const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const customerName = document.getElementById('customer-name').value.trim();
+    const customerPhone = document.getElementById('customer-phone').value.trim();
+    const customerEmail = document.getElementById('customer-email').value.trim();
+
+    if (!customerName || !customerPhone) {
+        alert('Please enter your name and phone number.');
+        return;
+    }
 
     try {
-        // 1. Call our backend to create a Razorpay Order
-        const response = await fetch('/api/create-order', {
+        const response = await fetch('php/place-order.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ amount: totalAmount })
+            body: JSON.stringify({
+                customer_name: customerName,
+                customer_phone: customerPhone,
+                customer_email: customerEmail,
+                items: cart.map(item => ({
+                    id: item.id,
+                    quantity: item.quantity,
+                })),
+            }),
         });
 
-        const order = await response.json();
-        if (order.error) throw new Error(order.error);
+        const result = await response.json();
 
-        // 2. Open Razorpay Checkout
-        const options = {
-            "key": "RxXJwjSmNuvhIDvREzOLZpCB", // ⚠️ REPLACE WITH YOUR TEST KEY
-            "amount": order.amount,
-            "currency": "INR",
-            "name": "Buddihijivi's Cafe",
-            "description": "Order Payment",
-            "order_id": order.id,
-            "handler": async function (response) {
-                // 3. Verify Payment with our backend
-                const verifyRes = await fetch('/api/verify-payment', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        razorpay_order_id: response.razorpay_order_id,
-                        razorpay_payment_id: response.razorpay_payment_id,
-                        razorpay_signature: response.razorpay_signature,
-                        amount: totalAmount,
-                        items: cart
-                    })
-                });
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Unable to place order');
+        }
 
-                const verifyData = await verifyRes.json();
-
-                if (verifyData.status === 'success') {
-                    alert("Payment Successful! Your order is being prepared.");
-                    cart = [];
-                    updateCartUI();
-                    document.getElementById('cart-drawer').classList.remove('active');
-                } else {
-                    alert("Payment verification failed. Please contact support.");
-                }
-            },
-            "prefill": {
-                "name": "Customer",
-                "email": "customer@example.com"
-            },
-            "theme": { "color": "#8B5E3C" }
-        };
-
-        const rzp = new Razorpay(options);
-        rzp.open();
-
+        alert(`Order placed successfully! Your order number is #${result.order_id}.`);
+        cart = [];
+        updateCartUI();
+        document.getElementById('checkout-form').reset();
+        document.getElementById('cart-drawer').classList.remove('active');
     } catch (error) {
-        console.error("Checkout error:", error);
-        alert("Checkout failed. Please check your connection.");
+        alert(error.message);
     }
+}
+
+/**
+ * 6. CONTACT FORM
+ */
+function initContactForm() {
+    const contactForm = document.getElementById('contact-form');
+    const status = document.getElementById('contact-status');
+
+    if (!contactForm || !status) return;
+
+    contactForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const name = document.getElementById('contact-name').value.trim();
+        const email = document.getElementById('contact-email').value.trim();
+        const message = document.getElementById('contact-message').value.trim();
+
+        status.textContent = 'Sending...';
+        status.className = 'form-status';
+
+        try {
+            const response = await fetch('php/contact.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, message }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Unable to send message');
+            }
+
+            status.textContent = 'Message sent. We will get back to you soon.';
+            status.classList.add('success');
+            contactForm.reset();
+        } catch (error) {
+            status.textContent = error.message;
+            status.classList.add('error');
+        }
+    });
 }
 
 /**
